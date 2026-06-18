@@ -27,4 +27,28 @@ final class LinkTest extends TestCase
         self::assertSame(['en' => 'Example'], $link->titles);
         self::assertSame(['https://example.com/property' => 'value'], $link->properties);
     }
+
+    public function testWithMethodsReturnUpdatedCopies(): void
+    {
+        $link = new Link(rel: 'self', href: 'https://example.com')
+            ->withType('application/jrd+json')
+            ->withTemplate('https://example.com/{id}')
+            ->withTitle('en', 'Example')
+            ->withProperty('https://example.com/property', 'value');
+
+        self::assertSame('application/jrd+json', $link->type);
+        self::assertSame('https://example.com/{id}', $link->template);
+        self::assertSame(['en' => 'Example'], $link->titles);
+        self::assertSame(['https://example.com/property' => 'value'], $link->properties);
+
+        $updated = $link
+            ->withoutTitle('en')
+            ->withoutProperty('https://example.com/property')
+            ->withHref('https://example.org');
+
+        self::assertSame([], $updated->titles);
+        self::assertSame([], $updated->properties);
+        self::assertSame('https://example.org', $updated->href);
+        self::assertSame(['en' => 'Example'], $link->titles);
+    }
 }
