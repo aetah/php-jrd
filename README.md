@@ -21,6 +21,14 @@ This package provides:
 
 It deliberately does not provide WebFinger URL building, HTTP transport, or framework integration.
 
+## Optional fields
+
+A missing subject is represented by null and omitted when writing JSON.
+A link must have a relation, but may omit both href and template.
+Applications requiring a subject or target should check for it explicitly.
+An empty descriptor serializes as a JSON object. The runtime requires
+PHP 8.1 or later and the development tools require PHP 8.3 or later.
+
 ## Install
 
 ```bash

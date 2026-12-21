@@ -57,10 +57,6 @@ final class JrdValidator
             throw new JrdException('JRD link template must be a non-empty string when present.');
         }
 
-        if ($link->href === null && $link->template === null) {
-            throw new JrdException('Every JRD link should contain href or template.');
-        }
-
         foreach ($link->titles as $locale => $value) {
             if ($locale === '') {
                 throw new JrdException('JRD link title keys must be strings.');
@@ -81,6 +77,12 @@ final class JrdValidator
 
     private function looksLikeUri(string $value): bool
     {
-        return filter_var($value, FILTER_VALIDATE_URL) !== false;
+        // Extension relations include opaque URIs such as URNs.
+        if (str_contains($value, '://')) {
+            return filter_var($value, FILTER_VALIDATE_URL) !== false;
+        }
+
+        $pattern = "~^[a-zA-Z][a-zA-Z0-9+.-]*:(?:[a-zA-Z0-9._!$&'()*+,;=:@/?#\~-]|%[a-fA-F0-9]{2})+$~D";
+        return preg_match($pattern, $value) === 1;
     }
 }

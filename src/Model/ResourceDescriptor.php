@@ -12,7 +12,7 @@ final class ResourceDescriptor
      * @param list<Link> $links
      */
     public function __construct(
-        public readonly string $subject,
+        public readonly ?string $subject = null,
         public readonly array $aliases = [],
         public readonly array $properties = [],
         public readonly array $links = []
@@ -30,7 +30,7 @@ final class ResourceDescriptor
         return null;
     }
 
-    public function withSubject(string $subject): self
+    public function withSubject(?string $subject): self
     {
         return new self(
             subject: $subject,

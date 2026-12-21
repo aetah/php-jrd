@@ -52,19 +52,25 @@ final class JrdParserTest extends TestCase
         (new JrdParser())->parseJson('"invalid"');
     }
 
-    public function testRejectsDescriptorWithoutSubject(): void
+    public function testParsesMissingSubjectAndRelationOnlyLink(): void
     {
-        $this->expectException(JrdException::class);
-        (new JrdParser())->parse(['links' => []]);
+        $descriptor = (new JrdParser())->parseJson('{"links":[{"rel":"self"}],"extension":true}');
+        self::assertNull($descriptor->subject);
+        self::assertSame('self', $descriptor->links[0]->rel);
+        self::assertNull($descriptor->links[0]->href);
+        self::assertNull($descriptor->links[0]->template);
     }
 
-    public function testRejectsInvalidLinkWithoutHrefOrTemplate(): void
+    public function testRejectsEmptySubject(): void
     {
         $this->expectException(JrdException::class);
-        (new JrdParser())->parse([
-            'subject' => 'acct:alice@example.com',
-            'links' => [['rel' => 'self']],
-        ]);
+        (new JrdParser())->parse(['subject' => '']);
+    }
+
+    public function testRejectsNullSubject(): void
+    {
+        $this->expectException(JrdException::class);
+        (new JrdParser())->parse(['subject' => null]);
     }
 
     public function testRejectsPropertiesWhenPresentAsNonObject(): void
@@ -88,5 +94,13 @@ final class JrdParserTest extends TestCase
                 'href' => 'https://example.com/@alice',
             ]],
         ]);
+    }
+
+    public function testIgnoresUnknownMemberNames(): void
+    {
+        $json = '{"0":"other","":false,"subject":"acct:alice@example.org","links":[{"rel":"self","extra":1}]}';
+        $descriptor = (new JrdParser())->parseJson($json);
+        self::assertSame('acct:alice@example.org', $descriptor->subject);
+        self::assertSame('self', $descriptor->links[0]->rel);
     }
 }

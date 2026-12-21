@@ -12,13 +12,16 @@ use JsonException;
 final class JrdParser
 {
     /**
-     * @param array<string, mixed> $payload
+     * @param array<array-key, mixed> $payload
      */
     public function parse(array $payload): ResourceDescriptor
     {
-        $subject = $payload['subject'] ?? null;
-        if (!is_string($subject) || $subject === '') {
-            throw new JrdException('JRD subject must be a non-empty string.');
+        $subject = null;
+        if (array_key_exists('subject', $payload)) {
+            $subject = $payload['subject'];
+            if (!is_string($subject) || $subject === '') {
+                throw new JrdException('JRD subject must be a non-empty string.');
+            }
         }
 
         return new ResourceDescriptor(
@@ -37,17 +40,11 @@ final class JrdParser
             throw new JrdException('Invalid JRD JSON.', 0, $exception);
         }
 
-        if (!is_array($payload) || array_is_list($payload)) {
+        if (!is_array($payload) || !str_starts_with(ltrim($json), '{')) {
             throw new JrdException('JRD payload must decode to an object.');
         }
 
-        foreach ($payload as $key => $_value) {
-            if (!is_string($key) || $key === '') {
-                throw new JrdException('JRD payload must decode to an object.');
-            }
-        }
-
-        /** @var array<string, mixed> $payload */
+        // RFC 7033 section 4.4 requires ignoring all unknown members.
         return $this->parse($payload);
     }
 
@@ -61,7 +58,7 @@ final class JrdParser
         if ($aliases === null) {
             return [];
         }
-        if (!is_array($aliases)) {
+        if (!is_array($aliases) || !array_is_list($aliases)) {
             throw new JrdException('JRD aliases must be an array when present.');
         }
 
@@ -114,7 +111,7 @@ final class JrdParser
         if ($links === null) {
             return [];
         }
-        if (!is_array($links)) {
+        if (!is_array($links) || !array_is_list($links)) {
             throw new JrdException('JRD links must be an array when present.');
         }
 
@@ -132,10 +129,6 @@ final class JrdParser
             $type = $this->nullableString($entry['type'] ?? null, 'link type');
             $href = $this->nullableString($entry['href'] ?? null, 'link href');
             $template = $this->nullableString($entry['template'] ?? null, 'link template');
-
-            if ($href === null && $template === null) {
-                throw new JrdException('Every JRD link should contain href or template.');
-            }
 
             $parsed[] = new Link(
                 rel: $rel,

@@ -38,14 +38,17 @@ final class JrdValidatorTest extends TestCase
         );
     }
 
-    public function testRejectsLinkWithoutHrefOrTemplate(): void
+    public function testAcceptsLinkWithoutHrefOrTemplate(): void
+    {
+        $descriptor = new ResourceDescriptor(links: [new Link(rel: 'self')]);
+        (new JrdValidator())->validate($descriptor);
+        self::assertNull($descriptor->links[0]->href);
+    }
+
+    public function testRejectsEmptyHref(): void
     {
         $this->expectException(JrdException::class);
-
-        (new JrdValidator())->validate(
-            (new ResourceDescriptor(subject: 'acct:alice@example.com'))
-                ->withLink(new Link(rel: 'self'))
-        );
+        (new JrdValidator())->validate(new ResourceDescriptor(links: [new Link(rel: 'self', href: '')]));
     }
 
     public function testRejectsEmptyAlias(): void
@@ -55,5 +58,13 @@ final class JrdValidatorTest extends TestCase
         (new JrdValidator())->validate(
             (new ResourceDescriptor(subject: 'acct:alice@example.com'))->withAlias('')
         );
+    }
+
+    public function testAcceptsNonHttpRelationUri(): void
+    {
+        $link = new Link(rel: 'urn:example:relation');
+        $descriptor = new ResourceDescriptor(links: [$link]);
+        (new JrdValidator())->validate($descriptor);
+        self::assertSame($link, $descriptor->findFirstLinkByRel('urn:example:relation'));
     }
 }

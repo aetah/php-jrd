@@ -44,4 +44,20 @@ JSON;
             $serializer->toJson($descriptor)
         );
     }
+
+    public function testOptionalMembersRoundTrip(): void
+    {
+        $parser = new JrdParser();
+        $serializer = new JrdSerializer();
+        $json = '{"properties":{"https://example.org/p":null},"links":[{"rel":"self"},'
+            . '{"rel":"http://ostatus.org/schema/1.0/subscribe","template":"https://example.org/?uri={uri}"}]}';
+        self::assertSame($json, $serializer->toJson($parser->parseJson($json)));
+        self::assertSame('{}', $serializer->toJson($parser->parseJson('{}')));
+    }
+
+    public function testRejectsTopLevelList(): void
+    {
+        $this->expectException(\Aetah\Jrd\Exception\JrdException::class);
+        (new JrdParser())->parseJson('[]');
+    }
 }
